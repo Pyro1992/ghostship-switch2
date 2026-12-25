@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.20 FATAL_ERROR)
 
 # Set the project version and language
-project(Ghostship VERSION 3.1.0 LANGUAGES C CXX ASM)
+project(Ghostship VERSION 3.0.0 LANGUAGES C CXX ASM)
 include(FetchContent)
 
 set(LIBULTRASHIP_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/libultraship")
@@ -823,7 +823,7 @@ if(CMAKE_SYSTEM_NAME MATCHES "NintendoSwitch")
 nx_generate_nacp(${PROJECT_NAME}.nacp
    NAME "Super Mario 64"
    AUTHOR "Pyro1992"
-   VERSION "${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR}.${PROJECT_VERSION_PATCH}"
+   VERSION "1.0.0" # version of the Switch 2 release, not of Ghostship
 )
 
 nx_create_nro(${PROJECT_NAME}

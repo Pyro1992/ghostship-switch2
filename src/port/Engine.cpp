@@ -281,8 +281,8 @@ OTRVersion DetectOTRVersion(std::string fileName) {
 }
 
 bool VerifyArchiveVersion(OTRVersion version) {
-    // Fork 3.1 retains the upstream 3.0 asset format and desktop extractor.
-    if (version.major == 3 && version.minor == 0) {
+    // Archives marked 3.1 come from the Switch 1 fork and have the same format as 3.0.
+    if (version.major == 3 && version.minor <= 1) {
         return true;
     }
     return version.major == gBuildVersionMajor && version.minor == gBuildVersionMinor;
