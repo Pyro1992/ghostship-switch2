@@ -71,6 +71,6 @@ The result is `build-switch2/Ghostship.nro`. The script downloads libultraship a
 - [Net64DD](https://github.com/Net64DD/libultraship): Switch support for libultraship
 - [GhostlyDark](https://github.com/GhostlyDark/SM64-Reloaded): SM64 Reloaded
 - The libounce, OunceVK, Mesa and devkitPro developers
-- Pyro1992: Switch 2 version and German patch builder
+- [Pyro1992](https://github.com/Pyro1992): Switch 2 version and German patch builder
 
 Ghostship is under the [MIT licence](LICENSE.md). Super Mario 64 belongs to Nintendo. This project is not connected to Nintendo.
