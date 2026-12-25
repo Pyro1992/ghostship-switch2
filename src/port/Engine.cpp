@@ -7,6 +7,7 @@
 #ifdef GHOSTSHIP_SWITCH_TRACE
 #include "SwitchTrace.h"
 #endif
+#include <chrono>
 #include <ship/window/gui/IconsFontAwesome4.h>
 #include "ModAudio.h"
 #include "ShipCompat.h"
@@ -49,6 +50,7 @@
 #include "port/events/Events.h"
 #include "port/console/DevConsole.h"
 #include <fast/Fast3dWindow.h>
+#include <fast/backends/gfx_window_manager_api.h>
 #include <fast/interpreter.h>
 #include <SDL2/SDL.h>
 #include <filesystem>
@@ -856,7 +858,7 @@ void GameEngine::FinishInit() {
     gsFast3dWindow->SetMaximumFrameLatency(1);
     gsFast3dWindow->SetRendererUCode(ucode_f3d);
 
-#if defined(__EMSCRIPTEN__) || defined(GHOSTSHIP_SWITCH_DEKO3D)
+#if defined(__EMSCRIPTEN__) || defined(GHOSTSHIP_SWITCH_DEKO3D) || defined(__SWITCH2__)
     CVarRegisterInteger(CVAR_SETTING("InterpolationFPS"), 60);
 #endif
 
@@ -1940,7 +1942,7 @@ void GameEngine::StartFrame() const {
                 break;
             }
             CVarSetInteger("gEnhancements.Mods.AlternateAssets",
-                           !CVarGetInteger("gEnhancements.Mods.AlternateAssets", 0));
+                           !Port_FeatureInt("graphics.alt_assets", 0));
             break;
         }
         default:
@@ -1948,7 +1950,7 @@ void GameEngine::StartFrame() const {
     }
 }
 
-uint32_t GameEngine::GetInterpolationFPS() {
+static uint32_t GetRequestedInterpolationFPS() {
 #ifdef GHOSTSHIP_SWITCH_DEKO3D
     // The engine already owns the window it added to the context. Reuse it
     // here so each recording check avoids a walk of the component list.
@@ -1963,6 +1965,17 @@ uint32_t GameEngine::GetInterpolationFPS() {
                                   Port_FeatureInt("graphics.interpolation_fps", 30));
     }
     return Port_FeatureInt("graphics.interpolation_fps", 30);
+}
+
+uint32_t GameEngine::GetInterpolationFPS() {
+    const uint32_t fps = GetRequestedInterpolationFPS();
+#ifdef GFX_OUTPUT_SCALE
+    // 4K output runs at 60 Hz. More frames per game step than that would slow the game down.
+    if (Fast::GetOutputScale() != 1) {
+        return std::min<uint32_t>(fps, OUTPUT_4K_MAX_FPS);
+    }
+#endif
+    return fps;
 }
 
 // Audio
@@ -2123,6 +2136,55 @@ uint32_t GameEngine::GetGameVersion() {
     return ResolveGameVersion();
 }
 
+#ifndef GHOSTSHIP_SWITCH_DEKO3D
+namespace {
+// Leaves out interpolated frames when drawing falls behind. A game step draws several frames and waits for each, so
+// without this a GPU that cannot keep up slows down the game itself and the sound runs dry.
+class FrameSkipper {
+  public:
+    void BeginStep(size_t frames) {
+        const auto now = Clock::now();
+        // Not late, or too late to catch up (loading): start over from here.
+        if (mStepDue > now || now - mStepDue > std::chrono::milliseconds(150)) {
+            mStepDue = now;
+        }
+        mFrameTime = kStep / std::max<size_t>(frames, 1);
+    }
+
+    // The first frame of a step is always drawn.
+    bool ShouldSkip(size_t index) {
+        if (index == 0 || Clock::now() <= mStepDue + mFrameTime * (index + 1)) {
+            return false;
+        }
+        mSkipped++;
+        return true;
+    }
+
+    void EndStep() {
+        // Slightly longer than a step, so that a 59.94 Hz display does not count as late.
+        mStepDue += kStep + kStep / 200;
+        if (++mSteps == 150) {
+            if (mSkipped > 0) {
+                SPDLOG_WARN("Frame skip: {} interpolated frames left out in {} game steps", mSkipped, mSteps);
+            }
+            mSteps = mSkipped = 0;
+        }
+    }
+
+  private:
+    using Clock = std::chrono::steady_clock;
+    static constexpr std::chrono::nanoseconds kStep{ 1000000000 / 30 };
+
+    Clock::time_point mStepDue{};
+    std::chrono::nanoseconds mFrameTime{};
+    uint32_t mSteps = 0;
+    uint32_t mSkipped = 0;
+};
+
+FrameSkipper sFrameSkipper;
+} // namespace
+#endif
+
 void GameEngine::RunCommands(Gfx* commands, const std::vector<FrameInterpolationResult>& replacements,
                              [[maybe_unused]] OwnedGraphicsFrame* ownedFrame) {
     auto wnd = std::dynamic_pointer_cast<Fast::Fast3dWindow>(ShipCompat::GetWindow());
@@ -2175,7 +2237,16 @@ void GameEngine::RunCommands(Gfx* commands, const std::vector<FrameInterpolation
     bool completedCcmDraw = true;
 #endif
     interpreter->mInterpolationIndex = 0;
+#ifndef GHOSTSHIP_SWITCH_DEKO3D
+    sFrameSkipper.BeginStep(replacements.size());
+#endif
     for (const auto& r : replacements) {
+#ifndef GHOSTSHIP_SWITCH_DEKO3D
+        if (sFrameSkipper.ShouldSkip(interpreter->mInterpolationIndex)) {
+            interpreter->mInterpolationIndex++;
+            continue;
+        }
+#endif
 #ifdef GHOSTSHIP_SWITCH_TRACE
         SwitchTraceSetKeyFrame(r.isKeyFrame);
 #endif
@@ -2222,6 +2293,9 @@ void GameEngine::RunCommands(Gfx* commands, const std::vector<FrameInterpolation
 #endif
         interpreter->mInterpolationIndex++;
     }
+#ifndef GHOSTSHIP_SWITCH_DEKO3D
+    sFrameSkipper.EndStep();
+#endif
 
 #if defined(__SWITCH__) && defined(GHOSTSHIP_SWITCH_DEKO3D) && !defined(ENABLE_SCRIPTING)
     if (prefetch) {
@@ -2543,6 +2617,20 @@ extern "C" uint8_t* GameEngine_LoadTranslation(const char* key) {
     assert(dictionary->contains(key));
 
     return dictionary->at(key).data();
+}
+
+extern "C" uint8_t* GameEngine_FindTranslation(const char* key) {
+    const auto dictionary = GameEngine::Instance->dictionary;
+    if (dictionary == nullptr) {
+        return nullptr;
+    }
+    const auto it = dictionary->find(key);
+    return it == dictionary->end() ? nullptr : it->second.data();
+}
+
+extern "C" bool GameEngine_IsGerman(void) {
+    static const bool german = GameEngine_FindTranslation("TEXT_LANGUAGE_GERMAN") != nullptr;
+    return german;
 }
 
 extern "C" bool GameEngine_OTRSigCheck(const char* data) {

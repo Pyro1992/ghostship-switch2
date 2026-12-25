@@ -28,6 +28,13 @@ static std::unordered_map<int32_t, const char*> cameraModes = {
 
 using namespace UIWidgets;
 
+// Same default as graphics.alt_assets in Features.cpp.
+#ifdef __SWITCH2__
+#define ALT_ASSETS_DEFAULT true
+#else
+#define ALT_ASSETS_DEFAULT false
+#endif
+
 void GhostshipMenu::AddMenuEnhancements() {
     // Add Enhancements Menu
     AddMenuEntry("Enhancements", CVAR_SETTING("Menu.EnhancementsSidebarSection"));
@@ -45,7 +52,7 @@ void GhostshipMenu::AddMenuEnhancements() {
     AddWidget(path, "Mods", WIDGET_SEPARATOR_TEXT);
     AddWidget(path, "Use Alternate Assets", WIDGET_CVAR_CHECKBOX)
         .CVar("gEnhancements.Mods.AlternateAssets")
-        .Options(CheckboxOptions().Tooltip(
+        .Options(CheckboxOptions().DefaultValue(ALT_ASSETS_DEFAULT).Tooltip(
             "Toggle between standard assets and alternate assets. Usually mods will indicate if "
             "this setting has to be used or not."));
 

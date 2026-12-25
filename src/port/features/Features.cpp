@@ -61,7 +61,12 @@ static const Def sDefs[] = {
     { "camera.vertical_analog", CVAR_ENHANCEMENT("Camera.VerticalAnalog"), Kind::Toggle, 0 },
     { "camera.center_button", CVAR_ENHANCEMENT("Camera.CenterCameraButton"), Kind::Toggle, 0 },
 
+#ifdef __SWITCH2__
+    // On by default: a texture pack only has to be copied to the mods folder.
+    { "graphics.alt_assets", CVAR_ENHANCEMENT("Mods.AlternateAssets"), Kind::Toggle, 1 },
+#else
     { "graphics.alt_assets", CVAR_ENHANCEMENT("Mods.AlternateAssets"), Kind::Toggle, 0 },
+#endif
     { "graphics.interpolation_fps", CVAR_SETTING("InterpolationFPS"), Kind::Int, 30 },
     { "graphics.match_refresh_rate", CVAR_SETTING("MatchRefreshRate"), Kind::Toggle, 0 },
 

@@ -107,6 +107,16 @@ void GhostshipMenu::AddMenuDevTools() {
             info.options->Disabled(!CVarGetInteger(CVAR_DEVELOPER_TOOLS("DrawDebugInfo"), 0));
         });
 
+#if defined(__SWITCH2__) || defined(GFX_FORCE_OPENGL_CORE)
+    AddWidget(path, "4K Output on TV (experimental)", WIDGET_CVAR_CHECKBOX)
+        .CVar("gDeveloperTools.Output4K")
+        .RaceDisable(false)
+        .Options(CheckboxOptions().Tooltip(
+            "Draws at 3840x2160 instead of 1920x1080 while the console is docked. Limited to 60 FPS: at 120 Hz the "
+            "console only outputs 1080p. For 120 FPS leave this off. Needs about four times the GPU power, so a "
+            "lower MSAA may be necessary. Handheld mode always uses 1080p."));
+#endif
+
 #ifdef USE_NETWORKING
     AddWidget(path, "Enable Satella", WIDGET_CVAR_CHECKBOX)
         .CVar(CVAR_DEVELOPER_TOOLS("Satella"))

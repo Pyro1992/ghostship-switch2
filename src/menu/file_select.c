@@ -163,6 +163,12 @@ s8 sOpenLangSettings = FALSE;
 unsigned char starIcon[] = { GLYPH_STAR, GLYPH_SPACE };
 unsigned char xIcon[] = { GLYPH_MULTIPLY, GLYPH_SPACE };
 // "SURROUND" text for sound mode menu (S=0x1C, U=0x1E, R=0x1B, O=0x18, N=0x17, D=0x0D)
+// Text mods have strings of other lengths than the English ones: center those.
+#define GERMAN_X(center, key, x) \
+    (GameEngine_IsGerman() ? get_str_x_pos_from_center(center, GameEngine_LoadTranslation(key), 10.0f) : (x))
+#define GERMAN_HUD_X(key, x) \
+    (GameEngine_IsGerman() ? get_str_x_pos_from_center_scale(160, GameEngine_LoadTranslation(key), 12.0f) : (x))
+
 unsigned char textSurround[] = { 0x1C, 0x1E, 0x1B, 0x1B, 0x18, 0x1E, 0x17, 0x0D, 0xFF };
 //#endif
 //
@@ -1797,10 +1803,10 @@ void print_save_file_star_count(s8 fileIndex, s16 x, s16 y) {
 }
 
 #if defined(VERSION_US)
-    #define SELECT_FILE_X (ROM_JP ? 96 : 93)
-    #define SCORE_X (ROM_JP ? 50 : 52)
-    #define COPY_X (ROM_JP ? 115 : 117)
-    #define ERASE_X (ROM_JP ? 180 : 177)
+    #define SELECT_FILE_X GERMAN_HUD_X("TEXT_SELECT_FILE", (ROM_JP ? 96 : 93))
+    #define SCORE_X GERMAN_X(67, "TEXT_SCORE", (ROM_JP ? 50 : 52))
+    #define COPY_X GERMAN_X(129, "TEXT_COPY", (ROM_JP ? 115 : 117))
+    #define ERASE_X GERMAN_X(191, "TEXT_ERASE", (ROM_JP ? 180 : 177))
     #define SOUNDMODE_X1 (ROM_JP ? 235 : sSoundTextX)
     #define SAVEFILE_X1 92
     #define SAVEFILE_X2 209
@@ -1910,8 +1916,8 @@ void print_main_lang_strings(void) {
 #endif
 
 #if defined(VERSION_US)
-    #define CHECK_FILE_X (ROM_JP ? 90 : 95)
-    #define NOSAVE_DATA_X1 (ROM_JP ? 90 : 99)
+    #define CHECK_FILE_X GERMAN_HUD_X("TEXT_CHECK_FILE", (ROM_JP ? 90 : 95))
+    #define NOSAVE_DATA_X1 GERMAN_X(160, "TEXT_NO_SAVED_DATA_EXISTS", (ROM_JP ? 90 : 99))
 #elif defined(VERSION_EU)
     #define CHECK_FILE_X checkFileX
     #define NOSAVE_DATA_X1 noSaveDataX
@@ -1942,9 +1948,9 @@ void score_menu_display_message(s8 messageID) {
 }
 
 #if defined(VERSION_US)
-    #define RETURN_X     44
-    #define COPYFILE_X1  (ROM_JP ? 128 : 135)
-    #define ERASEFILE_X1 (ROM_JP ? 228 : 231)
+    #define RETURN_X     GERMAN_X(69, "TEXT_RETURN", 44)
+    #define COPYFILE_X1  GERMAN_X(159, "TEXT_COPY_FILE_BUTTON", (ROM_JP ? 128 : 135))
+    #define ERASEFILE_X1 GERMAN_X(249, "TEXT_ERASE_FILE_BUTTON", (ROM_JP ? 228 : 231))
 #elif defined(VERSION_EU)
     #define RETURN_X     centeredX
     #define COPYFILE_X1  centeredX
@@ -2022,12 +2028,12 @@ void print_score_menu_strings(void) {
 }
 
 #if defined(VERSION_US)
-    #define NOFILE_COPY_X  (ROM_JP ? 90 : 119)
-    #define COPY_FILE_X    (ROM_JP ? 90 : 104)
-    #define COPYIT_WHERE_X (ROM_JP ? 90 : 109)
-    #define NOSAVE_DATA_X2 (ROM_JP ? 90 : 101)
-    #define COPYCOMPLETE_X (ROM_JP ? 90 : 110)
-    #define SAVE_EXISTS_X1 (ROM_JP ? 90 : 110)
+    #define NOFILE_COPY_X  GERMAN_X(160, "TEXT_NO_FILE_TO_COPY_FROM", (ROM_JP ? 90 : 119))
+    #define COPY_FILE_X    GERMAN_HUD_X("TEXT_COPY_FILE", (ROM_JP ? 90 : 104))
+    #define COPYIT_WHERE_X GERMAN_X(160, "TEXT_COPY_IT_TO_WHERE", (ROM_JP ? 90 : 109))
+    #define NOSAVE_DATA_X2 GERMAN_X(160, "TEXT_NO_SAVED_DATA_EXISTS", (ROM_JP ? 90 : 101))
+    #define COPYCOMPLETE_X GERMAN_X(160, "TEXT_COPYING_COMPLETED", (ROM_JP ? 90 : 110))
+    #define SAVE_EXISTS_X1 GERMAN_X(160, "TEXT_SAVED_DATA_EXISTS", (ROM_JP ? 90 : 110))
 #elif defined(VERSION_EU)
     #define NOFILE_COPY_X  centeredX
     #define COPY_FILE_X    centeredX
@@ -2077,7 +2083,7 @@ void copy_menu_display_message(s8 messageID) {
 #ifdef VERSION_EU
             centeredX = get_str_x_pos_from_center(160, textCopyCompleted[sLanguageMode], 10.0f);
 #endif
-            print_generic_string_fade(COPYCOMPLETE_X, 190, GameEngine_LoadTranslation("TEXT_COPY_COMPLETED"));
+            print_generic_string_fade(COPYCOMPLETE_X, 190, GameEngine_LoadTranslation("TEXT_COPYING_COMPLETED"));
             break;
         case COPY_MSG_SAVE_EXISTS:
 #ifdef VERSION_EU
@@ -2134,8 +2140,8 @@ void copy_menu_update_message(void) {
 }
 
 #if defined(VERSION_US)
-    #define VIEWSCORE_X1 (ROM_JP ? 133 : 128)
-    #define ERASEFILE_X2 (ROM_JP ? 220 : 230)
+    #define VIEWSCORE_X1 GERMAN_X(159, "TEXT_CHECK_SCORE", (ROM_JP ? 133 : 128))
+    #define ERASEFILE_X2 GERMAN_X(249, "TEXT_ERASE_FILE_BUTTON", (ROM_JP ? 220 : 230))
 #elif defined(VERSION_EU)
     #define VIEWSCORE_X1 centeredX
     #define ERASEFILE_X2 centeredX
@@ -2283,11 +2289,11 @@ void print_erase_menu_prompt(s16 x, s16 y) {
 // M a r i o   A --- マ リ オ Ａ
 // 0 1 2 3 4 5 6 --- 0 1 2 3
 #if defined(VERSION_US)
-    #define ERASE_FILE_X     (ROM_JP ? 96 : 98)
-    #define NOSAVE_DATA_X3   (ROM_JP ? 90 : 100)
+    #define ERASE_FILE_X     GERMAN_HUD_X("TEXT_ERASE_FILE", (ROM_JP ? 96 : 98))
+    #define NOSAVE_DATA_X3   GERMAN_X(160, "TEXT_NO_SAVED_DATA_EXISTS", (ROM_JP ? 90 : 100))
     #define MARIO_ERASED_VAR (ROM_JP ? 3 : 6)
-    #define MARIO_ERASED_X   (ROM_JP ? 90 : 100)
-    #define SAVE_EXISTS_X2   (ROM_JP ? 90 : 100)
+    #define MARIO_ERASED_X   GERMAN_X(160, "TEXT_FILE_MARIO_A_JUST_ERASED", (ROM_JP ? 90 : 100))
+    #define SAVE_EXISTS_X2   GERMAN_X(160, "TEXT_SAVED_DATA_EXISTS", (ROM_JP ? 90 : 100))
 #elif defined(VERSION_EU)
     #define ERASE_FILE_X     centeredX
     #define NOSAVE_DATA_X3   centeredX
@@ -2384,8 +2390,8 @@ void erase_menu_update_message(void) {
     }
 }
 
-#define VIEWSCORE_X2 (ROM_JP ? 133 : 127)
-#define COPYFILE_X2 (ROM_JP ? 223 : 233)
+#define VIEWSCORE_X2 GERMAN_X(159, "TEXT_CHECK_SCORE", (ROM_JP ? 133 : 127))
+#define COPYFILE_X2 GERMAN_X(249, "TEXT_COPY_FILE_BUTTON", (ROM_JP ? 223 : 233))
 
 /**
  * Prints erase menu strings that shows on the red background menu screen.
@@ -2445,7 +2451,7 @@ void print_erase_menu_strings(void) {
 }
 
 #if defined(VERSION_US)
-    #define SOUND_HUD_X (ROM_JP ? 96 : 88)
+    #define SOUND_HUD_X GERMAN_HUD_X("TEXT_SOUND_SELECT", (ROM_JP ? 96 : 88))
 #endif
 
 /**
@@ -2618,8 +2624,8 @@ void print_score_file_star_score(s8 fileIndex, s16 courseIndex, s16 x, s16 y) {
     #define MYSCORE_X get_str_x_pos_from_center(257, textMyScore[sLanguageMode], 10.0f)
     #define HISCORE_X get_str_x_pos_from_center(257, textHiScore[sLanguageMode], 10.0f)
 #else
-    #define MYSCORE_X (ROM_JP ? 237 : 238)
-    #define HISCORE_X (ROM_JP ? 237 : 231)
+    #define MYSCORE_X GERMAN_X(257, "TEXT_MY_SCORE", (ROM_JP ? 237 : 238))
+    #define HISCORE_X GERMAN_X(257, "TEXT_HI_SCORE", (ROM_JP ? 237 : 231))
 #endif
 #endif
 

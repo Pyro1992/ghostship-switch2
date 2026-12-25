@@ -79,27 +79,15 @@ u8 gDialogCharWidths[256] = { // TODO: Is there a way to auto generate this?
         7,  5,  5,  5,  6,  5,  5,  5,  5,  5,  7,  7,  5,  5,  4,  4,
         8,  6,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
         8,  8,  8,  8,  7,  7,  6,  7,  7,  0,  0,  0,  0,  0,  0,  0,
-#ifdef VERSION_EU
         6,  6,  6,  0,  6,  6,  6,  0,  0,  0,  0,  0,  0,  0,  0,  4,
     5,  5,  5,  5,  6,  6,  6,  6,  0,  0,  0,  0,  0,  0,  0,  0,
     5,  5,  5,  0,  6,  6,  6,  0,  0,  0,  0,  0,  0,  0,  0,  0,
     0,  5,  5,  0,  0,  6,  6,  0,  0,  0,  0,  0,  0,  0,  5,  6,
     0,  4,  4,  0,  0,  5,  5,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-#else
-        0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  4,
-        0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-        0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-        0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  5,  6,
-        0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-#endif
         0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
         0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
         0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-#ifdef VERSION_EU
         7,  5, 10,  5,  9,  8,  4,  0,  0,  0,  0,  5,  5,  6,  5,  0,
-#else
-        7,  5, 10,  5,  9,  8,  4,  0,  0,  0,  0,  0,  0,  0,  0,  0,
-#endif
         0,  0,  5,  7,  7,  6,  6,  8,  0,  8, 10,  6,  4, 10,  0,  0
 };
 #endif
@@ -505,6 +493,32 @@ void print_hud_char_umlaut(s16 x, s16 y, u8 chr) {
 }
 #endif
 
+#ifndef VERSION_EU
+// The umlaut dots are drawn 4 pixels above the letter, as in the EU version.
+static void print_hud_char_umlaut(s16 x, s16 y, u8 chr) {
+    void **fontLUT = segmented_to_virtual(main_hud_lut);
+
+    gDPPipeSync(gDisplayListHead++);
+    gDPSetTextureImage(gDisplayListHead++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, fontLUT[chr]);
+    gSPDisplayList(gDisplayListHead++, dl_rgba16_load_tex_block);
+    gSPWideTextureRectangle(gDisplayListHead++, x << 2, y << 2, (x + 16) << 2, (y + 16) << 2, G_TX_RENDERTILE, 0, 0,
+                            1 << 10, 1 << 10);
+
+    gDPSetTextureImage(gDisplayListHead++, G_IM_FMT_RGBA, G_IM_SIZ_16b, 1, fontLUT[HUD_CHAR_A_UMLAUT]);
+    gSPDisplayList(gDisplayListHead++, dl_rgba16_load_tex_block);
+    gSPWideTextureRectangle(gDisplayListHead++, x << 2, (y - 4) << 2, (x + 16) << 2, (y + 12) << 2, G_TX_RENDERTILE, 0,
+                            0, 1 << 10, 1 << 10);
+}
+
+static void print_menu_glyph(s16 x, s16 y, void *texture) {
+    gDPSetTextureImage(gDisplayListHead++, G_IM_FMT_IA, G_IM_SIZ_8b, 1, texture);
+    gDPLoadSync(gDisplayListHead++);
+    gDPLoadBlock(gDisplayListHead++, G_TX_LOADTILE, 0, 0, 8 * 8 - 1, CALC_DXT(8, G_IM_SIZ_8b_BYTES));
+    gSPWideTextureRectangle(gDisplayListHead++, x << 2, y << 2, (x + 8) << 2, (y + 8) << 2, G_TX_RENDERTILE, 0, 0,
+                            1 << 10, 1 << 10);
+}
+#endif
+
 /**
  * Prints a hud string depending of the hud table list defined.
  */
@@ -545,6 +559,15 @@ void print_hud_lut_string(s8 hudLUT, s16 x, s16 y, const u8 *str) {
     #else
                 case GLOBAL_CHAR_SPACE:
                     curX += 8;
+                    break;
+                case HUD_CHAR_A_UMLAUT:
+                case HUD_CHAR_O_UMLAUT:
+                case HUD_CHAR_U_UMLAUT:
+                    // Only text mods use these; they add the umlaut glyph to the font.
+                    print_hud_char_umlaut(curX, curY, str[strPos] == HUD_CHAR_A_UMLAUT   ? ASCII_TO_DIALOG('A')
+                                                      : str[strPos] == HUD_CHAR_O_UMLAUT ? ASCII_TO_DIALOG('O')
+                                                                                         : ASCII_TO_DIALOG('U'));
+                    curX += xStride;
                     break;
     #endif
                 default:
@@ -611,17 +634,31 @@ void print_menu_generic_string(s16 x, s16 y, const u8 *str) {
     void **fontLUT = segmented_to_virtual(menu_font_lut);
 
     while (str[strPos] != DIALOG_CHAR_TERMINATOR) {
+#ifndef VERSION_EU
+        if (!ROM_JP && fontLUT[DIALOG_CHAR_UMLAUT] != NULL
+            && (str[strPos] == 0x66 || str[strPos] == 0x96
+                || str[strPos] == 0x86)) {
+            const u8 letter = str[strPos] == 0x66   ? ASCII_TO_DIALOG('A')
+                              : str[strPos] == 0x96 ? ASCII_TO_DIALOG('O')
+                                                                          : ASCII_TO_DIALOG('U');
+            print_menu_glyph(curX, curY, fontLUT[letter]);
+            print_menu_glyph(curX, curY - 4, fontLUT[DIALOG_CHAR_UMLAUT]);
+            curX += gDialogCharWidths[letter];
+            strPos++;
+            continue;
+        }
+#endif
         switch (str[strPos]) {
 #ifdef VERSION_EU
-            case DIALOG_CHAR_UPPER_A_UMLAUT:
+            case 0x66:
                 print_menu_char_umlaut(curX, curY, ASCII_TO_DIALOG('A'));
                 curX += gDialogCharWidths[str[strPos]];
                 break;
-            case DIALOG_CHAR_UPPER_U_UMLAUT:
+            case 0x86:
                 print_menu_char_umlaut(curX, curY, ASCII_TO_DIALOG('U'));
                 curX += gDialogCharWidths[str[strPos]];
                 break;
-            case DIALOG_CHAR_UPPER_O_UMLAUT:
+            case 0x96:
                 print_menu_char_umlaut(curX, curY, ASCII_TO_DIALOG('O'));
                 curX += gDialogCharWidths[str[strPos]];
                 break;
@@ -2001,7 +2038,7 @@ u8 gTextCourse[][7] = {
 #endif
 
 #if defined(VERSION_US)
-#define CRS_NUM_X1 (ROM_JP ? 93 : 100)
+#define CRS_NUM_X1 (ROM_JP ? 93 : GameEngine_IsGerman() ? get_string_width(GameEngine_LoadTranslation("TEXT_COURSE")) + 51 : 100)
 #elif defined(VERSION_EU)
 #define CRS_NUM_X1 get_string_width(GameEngine_LoadTranslation(textCourse)) + 51
 #endif
@@ -2014,12 +2051,12 @@ u8 gTextCourse[][7] = {
 #define SECRET_LVL_NAME_X get_str_x_pos_from_center(159, &courseName[3], 10.0f)
 #define MYSCORE_X         48
 #else
-#define TXT_COURSE_X      63
-#define TXT_STAR_X        98
-#define ACT_NAME_X        116
-#define LVL_NAME_X        117
-#define SECRET_LVL_NAME_X 94
-#define MYSCORE_X         62
+#define TXT_COURSE_X      (GameEngine_IsGerman() ? 48 : 63)
+#define TXT_STAR_X        (GameEngine_IsGerman() ? 89 : 98)
+#define ACT_NAME_X        (GameEngine_IsGerman() ? 107 : 116)
+#define LVL_NAME_X        (GameEngine_IsGerman() ? 108 : 117)
+#define SECRET_LVL_NAME_X (GameEngine_IsGerman() ? get_str_x_pos_from_center(159, &courseName[3], 10.0f) : 94)
+#define MYSCORE_X         (GameEngine_IsGerman() ? 48 : 62)
 #endif
 
 void render_pause_my_score_coins(void) {
@@ -2444,9 +2481,9 @@ s16 render_pause_courses_and_castle(void) {
 }
 
 #if defined(VERSION_US)
-#define TXT_HISCORE_X (ROM_JP ? 112 : 109)
+#define TXT_HISCORE_X (ROM_JP ? 112 : GameEngine_IsGerman() ? get_str_x_pos_from_center_scale(160, GameEngine_LoadTranslation("TEXT_HUD_HI_SCORE"), 12.0f) : 109)
 #define TXT_HISCORE_Y (ROM_JP ? 48 : 36)
-#define TXT_CONGRATS_X (ROM_JP ? 60 : 70)
+#define TXT_CONGRATS_X (ROM_JP ? 60 : GameEngine_IsGerman() ? get_str_x_pos_from_center_scale(160, GameEngine_LoadTranslation("TEXT_CONGRATULATIONS"), 12.0f) : 70)
 #elif defined(VERSION_EU)
 #define TXT_HISCORE_X get_str_x_pos_from_center_scale(160, GameEngine_LoadTranslation(textHiScore), 12.0f)
     #define TXT_HISCORE_Y 36
@@ -2469,7 +2506,8 @@ void print_hud_course_complete_string(s8 str) {
     if (str == HUD_PRINT_HISCORE) {
         print_hud_lut_string(HUD_LUT_GLOBAL, TXT_HISCORE_X, TXT_HISCORE_Y, GameEngine_LoadTranslation("TEXT_HUD_HI_SCORE"));
     } else { // HUD_PRINT_CONGRATULATIONS
-        print_hud_lut_string(HUD_LUT_GLOBAL, TXT_CONGRATS_X, 67, textHudCongratulations);
+        print_hud_lut_string(HUD_LUT_GLOBAL, TXT_CONGRATS_X, 67,
+                             GameEngine_IsGerman() ? GameEngine_LoadTranslation("TEXT_CONGRATULATIONS") : textHudCongratulations);
     }
 
     gSPDisplayList(gDisplayListHead++, dl_rgba16_text_end);
@@ -2526,11 +2564,11 @@ void play_star_fanfare_and_flash_hud(s32 arg, u8 starNum) {
 #define TXT_NAME_X1 centerX
 #define TXT_NAME_X2 centerX - 1
 #else
-#define TXT_NAME_X1 71
+#define TXT_NAME_X1 (GameEngine_IsGerman() ? get_str_x_pos_from_center(153, name, 12.0f) : 71)
 #define TXT_NAME_X2 TXT_NAME_X1 - 2
 #endif
 
-#define CRS_NUM_X2 (ROM_JP ? 95 : 104)
+#define CRS_NUM_X2 (ROM_JP ? 95 : GameEngine_IsGerman() ? get_string_width(GameEngine_LoadTranslation("TEXT_COURSE")) + 70 : 104)
 #define CRS_NUM_X3 CRS_NUM_X2 - 2
 #define TXT_CLEAR_X1 (ROM_JP ? 205 : get_string_width(name) + 81)
 #define TXT_CLEAR_X2 TXT_CLEAR_X1 - 2
@@ -2656,8 +2694,9 @@ void render_course_complete_lvl_info_and_hud_str(void) {
 #define X_VAL9 xOffset - 12
 #define TXT_SAVEOPTIONS_X xOffset
 #else
-#define X_VAL9 x
-#define TXT_SAVEOPTIONS_X x + (ROM_JP ? 10 : 12)
+#define SAVE_OPT_CENTER get_str_x_pos_from_center(160, GameEngine_LoadTranslation("TEXT_CONTINUE_WITHOUT_SAVING"), 12.0f)
+#define X_VAL9 (GameEngine_IsGerman() ? SAVE_OPT_CENTER - 12 : x)
+#define TXT_SAVEOPTIONS_X (GameEngine_IsGerman() ? SAVE_OPT_CENTER : x + (ROM_JP ? 10 : 12))
 #endif
 #define TXT_SAVECONT_Y (ROM_JP ? 2 : 0)
 #define TXT_SAVEQUIT_Y (ROM_JP ? 18 : 20)

@@ -134,6 +134,10 @@ uint8_t* GameEngine_LoadActName(uint32_t actId);
 uint8_t* GameEngine_LoadLevelName(uint32_t levelId);
 struct DialogEntry* GameEngine_LoadDialog(uint32_t dialogId);
 uint8_t* GameEngine_LoadTranslation(const char* key);
+// Like GameEngine_LoadTranslation, but NULL when no text has this key.
+uint8_t* GameEngine_FindTranslation(const char* key);
+// A text mod with German strings is loaded (it defines TEXT_LANGUAGE_GERMAN).
+bool GameEngine_IsGerman(void);
 bool GameEngine_OTRSigCheck(const char* imgData);
 struct Animation* GameEngine_LoadAnimation(uint32_t animId);
 void GameEngine_GfxPrint(const char* str, void* printer, void (*printImpl)(void*, uint8_t));
