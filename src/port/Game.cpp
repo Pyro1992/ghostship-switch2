@@ -3,6 +3,7 @@
 #include <fast/interpreter.h>
 #include "Engine.h"
 #include "OwnedGraphicsFrame.h"
+#include "SwitchDataCheck.h"
 #if defined(__SWITCH__) && defined(GHOSTSHIP_SWITCH_DEKO3D) && !defined(GHOSTSHIP_SWITCH_TRACE)
 #include "fast/current_phase_witness.h"
 #include "GraphicsFrameSchedule.h"
@@ -271,6 +272,9 @@ int main(int argc, char* argv[]) {
 #endif
 #ifdef GHOSTSHIP_SWITCH_TRACE
     SwitchTraceStart();
+#endif
+#ifdef __SWITCH2__
+    SwitchCheckDataFiles();
 #endif
     GameEngine::Create(argc, argv);
 #ifdef GHOSTSHIP_SWITCH_TRACE
